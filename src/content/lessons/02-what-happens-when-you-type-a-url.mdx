@@ -1,0 +1,138 @@
+---
+title: What happens when you type a URL
+claim: A web request is just bytes passing down through layers on your computer, across many machines, and back up through the same layers on a server.
+order: 2
+minutes: 25
+phase: How the internet works
+---
+import Callout from '../../components/Callout.astro';
+import Figure from '../../components/Figure.astro';
+
+<Callout type="skip">
+You already know what a variable, a function and a program are. You do not need to know anything about networks. If you have used `ping` or `curl` before, you can skim the first section.
+</Callout>
+
+## Two programs, far apart, talking by text
+
+When you type `https://example.com/hello` into a browser and press Enter, two ordinary programs start talking. One is your **browser**, which is the **client**. The other is a program on a computer somewhere else, called the **server**. The server is always running and waiting for requests.
+
+They cannot share memory or call each other's functions. The only thing they can do is send bytes over a cable or radio link. Everything in this lesson exists to make that one thing, sending bytes reliably to the right program on the right machine, work.
+
+<Figure n="1" name="url-client-server" caption="The whole trip in one picture. Each step is explained below." />
+
+## The journey, step by step
+
+<Figure n="2" name="url-journey" caption="What happens between pressing Enter and seeing a page." />
+
+### 1. Names become numbers (DNS)
+
+An **IP address** identifies a machine on a network, the way a street address identifies a house. People remember names, so the **Domain Name System (DNS)** works as a giant phone book. Your computer asks a DNS resolver, usually run by your ISP or company, "what is the address of example.com?" and gets a number back. The answer is cached so the next lookup is fast.
+
+### 2. A reliable channel (TCP)
+
+The network only delivers small chunks called **packets**, and packets can get lost, duplicated or arrive out of order. **TCP** is the protocol that hides this. It numbers the pieces, re-sends lost ones and puts them back in order, so your program sees a clean stream of bytes.
+
+Before any data moves, the two sides do a handshake: client says SYN ("can we talk?"), server says SYN-ACK ("yes, can you hear me?"), client says ACK ("yes"). A **port** number then picks the right program on the machine. Web servers listen on port 80 (http) or 443 (https), like apartment numbers inside the building that the IP address names.
+
+### 3. Encryption (TLS)
+
+Packets pass through routers you do not control. **TLS** encrypts the stream so nobody in between can read or change it, and it uses a **certificate** to prove you are really talking to example.com and not an impostor.
+
+### 4. The actual conversation (HTTP)
+
+**HTTP** is the language the browser and server speak, and it is plain text. A request looks like this:
+
+```http
+GET /hello HTTP/1.1
+Host: example.com
+Accept: text/html
+```
+
+and a response looks like this:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 46
+
+<html><body>Hello, world</body></html>
+```
+
+The first line of the response holds the **status code**. Memorize the families: `2xx` success, `3xx` redirect, `4xx` your mistake (404 not found, 403 forbidden), `5xx` the server's mistake (500 crashed).
+
+## Where the OSI layers fit
+
+You will hear about the **OSI model**: seven layers, each doing one job and relying on the layer below it. You have just met most of them in action. Real networks use the simpler four-layer TCP/IP model, but OSI is the vocabulary people use when they say "that's a layer 7 problem".
+
+| Layer | Name | Job | Example |
+| --- | --- | --- | --- |
+| 7 | Application | The language your program speaks | HTTP, DNS |
+| 6 | Presentation | Encoding and encryption format | TLS (often placed here) |
+| 5 | Session | Start, keep and end a conversation | |
+| 4 | Transport | Ports, reliability, ordering | TCP, UDP |
+| 3 | Network | Addresses and routing across networks | IP |
+| 2 | Data link | Delivery between neighbouring devices | Ethernet, Wi-Fi |
+| 1 | Physical | Raw bits on a cable or radio | Cable, radio |
+
+<Figure n="3" name="encapsulation" caption="Watch the request get wrapped on its way down the layers. Each layer adds its own header." />
+
+The idea that matters is **encapsulation**. When your browser sends an HTTP request, each layer wraps the data in its own envelope on the way down, and each layer on the other side unwraps its envelope on the way up.
+
+```text
+HTTP request            ← your data
+[TCP header | HTTP]     ← adds ports, sequence numbers
+[IP header | TCP ...]   ← adds source and destination IP
+[Ethernet | IP ...]     ← adds the next device's MAC address
+```
+
+Think of it as a letter inside an envelope inside a courier bag. Each layer only reads its own label.
+
+<Callout type="mistake">
+"The internet" is not one wire between you and the server. Your packets hop across a dozen routers, and each router only looks at the IP layer to decide the next hop. It never needs to understand HTTP.
+</Callout>
+
+## The server's side of the story
+
+A web server is just a program with a loop. In C-like pseudocode:
+
+```c
+int listener = socket(...);   // create a socket
+bind(listener, port 443);     // claim a port
+listen(listener);             // wait for connections
+while (1) {
+    int client = accept(listener);   // a browser connected
+    read(client, request);           // read "GET /hello ..."
+    build_response(...);             // maybe query a database
+    write(client, response);         // send bytes back
+    close(client);
+}
+```
+
+Real servers (nginx, Spring Boot, Node.js) do the same thing, with lots of extra machinery to handle thousands of clients at once. In a later lesson you will write a tiny one yourself.
+
+<Callout type="mistake" title="Common mistake: confusing frontend and backend">
+The browser code (HTML, CSS, JavaScript) runs on the user's computer. The server code runs on someone else's computer. The next lessons explore this split carefully.
+</Callout>
+
+## Check yourself
+
+Before moving on, you should be able to answer these without looking:
+
+1. Which step turns `example.com` into an IP address?
+2. What is the difference between an IP address and a port?
+3. Why does TCP need a handshake before sending data?
+4. What does a `404` mean, and who made the mistake?
+5. At which OSI layer do routers make decisions?
+
+## Tasks
+
+<Callout type="task">
+Do these on your own computer and send your answers to your mentor.
+
+1. **Look up a name.** Run `nslookup example.com` (or `dig example.com`). Write down the IP address it returns.
+2. **Watch HTTP.** Run `curl -v https://example.com 2>&1 | head -40`. Find in the output: the DNS or connect line, the TLS handshake lines, the request you sent, and the response status. Mark each one.
+3. **See the hops.** Run `traceroute example.com` (Windows: `tracert`). How many hops did you see?
+4. **Use DevTools.** Open any website, press F12, open the **Network** tab and reload. Pick one request and note its method, status code and how many milliseconds it took.
+5. **Explain in your own words** in six to eight sentences: what happened between pressing Enter and seeing the page? Use at least five of these words: client, server, DNS, IP, port, TCP, TLS, HTTP.
+6. **Stretch (C or Java):** write a program that opens a TCP connection to `example.com` port 80, sends `GET / HTTP/1.0\r\nHost: example.com\r\n\r\n` and prints what comes back.
+</Callout>

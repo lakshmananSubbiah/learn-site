@@ -1,0 +1,16 @@
+{
+  "name": "learn-site",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/build-diagrams.mjs && astro dev",
+    "build": "node scripts/build-diagrams.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.14",
+    "@terrastruct/d2": "^0.3.0",
+    "astro": "^5.0.0"
+  }
+}

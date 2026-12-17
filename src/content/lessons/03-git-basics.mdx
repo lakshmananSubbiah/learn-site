@@ -1,0 +1,124 @@
+---
+title: Git basics, so you never lose work
+claim: Git is a time machine for a folder. It records labelled snapshots of your work so you can go back, compare, and work with other people without overwriting each other.
+order: 3
+minutes: 25
+phase: Working environment
+---
+import Callout from '../../components/Callout.astro';
+import Figure from '../../components/Figure.astro';
+
+<Callout type="skip">
+If you already commit, branch and open pull requests without looking anything up, skip to the task list at the end and do task 4 and 5.
+</Callout>
+
+## The problem Git solves
+
+Without version control, projects end up with folders like `final`, `final_v2`, `final_REAL` and `final_use_this_one`. When two people edit the same file, one person's work gets overwritten. Git fixes both problems:
+
+- It remembers every saved version, along with who changed what and why.
+- It lets people work on separate copies and then merge them.
+
+## Three places your files live
+
+This is the idea that makes the rest of Git make sense.
+
+<Figure n="1" name="git-areas" caption="A file moves left to right: edit it, stage it, then commit it." />
+
+A **commit** is a snapshot of the whole project with a message, an author, a time and a pointer to the previous commit. Commits chain together into a history.
+
+## Your first repository
+
+```bash
+git config --global user.name  "Your Name"
+git config --global user.email "you@example.com"
+
+mkdir hello-git && cd hello-git
+git init                       # start tracking this folder
+echo "print('hi')" > app.py
+git status                     # shows app.py as untracked
+git add app.py                 # stage it
+git commit -m "Add first script"
+git log --oneline              # see the history
+```
+
+The six commands you will use every day are:
+
+| Command | What it does |
+| --- | --- |
+| `git status` | What changed and what is staged |
+| `git add <file>` | Put a change in the staging area |
+| `git commit -m "msg"` | Save a snapshot |
+| `git log --oneline` | Show history |
+| `git diff` | Show exact line changes not yet staged |
+| `git restore <file>` | Throw away uncommitted edits to a file |
+
+<Callout type="mistake">
+Writing messages like "fix" or "changes". A good message finishes the sentence "This commit will...": for example, "Add input validation to login form". Your future self will thank you.
+</Callout>
+
+## Branches: parallel timelines
+
+A **branch** is a movable label pointing at a commit. Creating one is nearly free, so you make one for every feature or fix and keep `main` stable.
+
+```bash
+git switch -c add-login        # create and move to a new branch
+# ...edit, add, commit...
+git switch main
+git merge add-login            # bring the work into main
+```
+
+<Figure n="2" name="git-branches" caption="main keeps moving while a feature branch grows beside it. Merging joins them again." />
+
+### Merge conflicts are normal
+
+If you and a teammate changed the same lines, Git cannot guess which to keep, so it marks the file:
+
+```text
+<<<<<<< HEAD
+timeout = 30
+=======
+timeout = 60
+>>>>>>> add-login
+```
+
+You read both versions, edit the file to the result you want, delete the markers, then run `git add` and `git commit`. A conflict is Git asking a question, not a failure.
+
+## Working with a remote (GitHub)
+
+```bash
+git clone https://github.com/<user>/<repo>.git   # copy a remote repo
+git pull                                          # fetch and merge new commits
+git push -u origin add-login                      # upload your branch
+```
+
+The usual team workflow is:
+
+1. Pull the latest `main`.
+2. Create a branch for your change.
+3. Commit in small steps.
+4. Push the branch and open a **pull request** (PR).
+5. A teammate reviews the PR, you fix comments, and it is merged.
+
+The pull request is where most of the learning happens in real jobs, because other engineers read your code.
+
+<Callout type="mistake" title="Common mistake: committing secrets">
+Never commit passwords, API keys or private keys. Even if you delete them in a later commit, they remain in the history. Put such files in `.gitignore` before the first commit.
+</Callout>
+
+## Check yourself
+
+1. What is the difference between `git add` and `git commit`?
+2. Why work on a branch instead of directly on `main`?
+3. What does `git pull` do that `git push` does not?
+4. You see `<<<<<<<` in a file. What do you do?
+
+## Tasks
+
+<Callout type="task">
+1. Create a repo with `git init`, add a `README.md` and make three commits with good messages.
+2. Create a branch, change the README there, and merge it into `main`.
+3. Make a deliberate merge conflict: edit the same line on two branches, merge, and resolve it. Paste the `git log --oneline --graph --all` output to your mentor.
+4. Create a free GitHub account, push your repo, and send your mentor the link.
+5. Make a second branch, push it, open a pull request on GitHub and ask your mentor to review it.
+</Callout>

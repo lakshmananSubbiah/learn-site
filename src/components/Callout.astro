@@ -1,0 +1,8 @@
+---
+const { type = 'note', title } = Astro.props;
+const labels = { note: 'Note', mistake: 'Common mistake', skip: 'Skip if you know this', task: 'Your task' };
+---
+<aside class={`callout ${type}`}>
+  <span class="tag">{title ?? labels[type]}</span>
+  <slot />
+</aside>

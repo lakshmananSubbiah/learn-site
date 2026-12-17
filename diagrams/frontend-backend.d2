@@ -1,0 +1,19 @@
+direction: right
+user: User { shape: person }
+fe: Frontend\n(in the browser)
+be: Backend\n(on your server)
+db: Database { shape: cylinder }
+steps: {
+  click: {
+    user -> fe: clicks Save { style.animated: true }
+  }
+  api: {
+    fe -> be: "API: POST /notes" { style.animated: true }
+  }
+  store: {
+    be -> db: INSERT { style.animated: true }
+  }
+  reply: {
+    be -> fe: 201 Created + JSON { style.animated: true }
+  }
+}

@@ -1,0 +1,19 @@
+direction: right
+wd: Working directory
+stage: Staging area
+local: Local repository
+remote: Remote (GitHub)
+wd -> stage: " " { style.opacity: 0 }
+stage -> local: " " { style.opacity: 0 }
+local -> remote: " " { style.opacity: 0 }
+steps: {
+  add: {
+    wd -> stage: git add { style.animated: true; style.opacity: 1 }
+  }
+  commit: {
+    stage -> local: git commit { style.animated: true; style.opacity: 1 }
+  }
+  push: {
+    local -> remote: git push { style.animated: true; style.opacity: 1 }
+  }
+}

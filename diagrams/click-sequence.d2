@@ -1,0 +1,21 @@
+direction: right
+fe: Frontend
+be: Backend
+db: Database
+steps: {
+  send: {
+    fe -> be: "1 POST /notes" { style.animated: true }
+  }
+  check: {
+    be -> be: "2 validate" { style.animated: true }
+  }
+  save: {
+    be -> db: "3 INSERT" { style.animated: true }
+  }
+  id: {
+    db -> be: "4 new id = 8" { style.animated: true }
+  }
+  done: {
+    be -> fe: "5 201 Created" { style.animated: true }
+  }
+}

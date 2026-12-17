@@ -1,0 +1,223 @@
+---
+title: The map of a real system
+claim: Every large application is the same small set of boxes arranged in a line, and almost every design decision is about where to keep data and how close to put it to the code that needs it.
+order: 1
+minutes: 35
+phase: The map
+---
+import Callout from '../../components/Callout.astro';
+import Figure from '../../components/Figure.astro';
+import Box from '../../components/Box.astro';
+
+<Callout type="skip">
+This chapter is a map, not a manual. You are not expected to remember every box. Read it once now, then come back to it as each later chapter zooms in on one part.
+</Callout>
+
+## Why start with a map
+
+So far you have written programs that run on one computer, keep data in variables and arrays, and finish. A company's product is different. It runs on many computers at the same time, serves thousands of people at once, must not lose data when a machine dies, and must keep strangers out.
+
+Nobody can learn that all at once. But the pieces are few, and they appear in nearly every system you will ever work on. This chapter names each piece, says what job it does, and shows what goes wrong without it. Later chapters open the boxes one at a time.
+
+You already know the most important idea, because you learned it in your data structures course: **where you keep data decides how fast you can use it.** A hash map finds a key in constant time, and a linked list makes you walk. A whole enterprise system is that idea repeated at larger and larger scale.
+
+## The map in one picture
+
+Watch the system grow one box at a time, in the order a request meets them.
+
+<Figure n="1" name="system-map" caption="A request travelling from the user toward the data. Each frame adds one box." />
+
+Read it from left to right. The user's request enters through the **frontend**, is shared out by a **load balancer**, is handled by an **app server**, which first asks a **cache** and only then the **database**. Slow work goes onto a **queue** for a **background worker**. The rest of this chapter describes each box in turn.
+
+## The boxes
+
+### The client side
+
+<div class="boxes">
+<Box name="Frontend" job="The part the user sees and touches. It runs on the user's own phone or laptop and talks to the system by sending requests." examples="A web page (HTML, CSS, JavaScript), a mobile app." without="Nobody can use the system, but the system could still work through scripts and other programs." />
+<Box name="DNS and CDN" job="DNS turns a name like shop.com into an address. A content delivery network (CDN) keeps copies of images, scripts and other unchanging files on servers near the user." examples="Cloudflare, Akamai, Amazon CloudFront." without="Every image would travel from your one server across the world, and users far away would wait." />
+</div>
+
+### The front door of the server side
+
+<div class="boxes">
+<Box name="Load balancer" job="Takes incoming requests and hands each to one of several identical app servers. It also stops sending traffic to a server that has died." examples="nginx, HAProxy, AWS Application Load Balancer." without="One server is a single point of failure, and it can only handle so many users." />
+<Box name="API gateway" job="One door for all requests that checks who is calling, limits how often they may call, and routes them to the right service behind it." examples="Kong, AWS API Gateway." without="Every service must repeat login checks and rate limits, and they will not all do it the same way." />
+</div>
+
+### The brain
+
+<div class="boxes">
+<Box name="App server (backend)" job="Your code. It receives a request, applies the business rules, talks to the cache and database, and builds the response. It keeps no important data in its own memory, so any copy of it can serve any request." examples="Java Spring Boot, Node.js, Python Flask, Go." without="There is nothing to decide who may do what or to turn data into answers." />
+<Box name="Message queue and workers" job="A line of jobs waiting to be done. The app server drops a job in and replies at once; a worker program picks it up and does it later." examples="Sending an email, resizing a photo, producing a report. Tools: RabbitMQ, Kafka, Amazon SQS." without="The user waits while a slow job finishes, and a burst of work can crash the app server." />
+</div>
+
+### The memory
+
+<div class="boxes">
+<Box name="Cache" job="A small, very fast store, kept in RAM, that holds copies of data that is read often. The app server looks here first." examples="Redis, Memcached." without="Every request goes to the database, which is slower and becomes the bottleneck." />
+<Box name="Database" job="The permanent, trustworthy home of the data. It survives restarts and power cuts, answers questions about the data, and keeps it consistent when many users change it at once." examples="PostgreSQL, MySQL (tables); MongoDB (documents); Cassandra (wide columns)." without="Data vanishes when the app server restarts." />
+<Box name="Object storage" job="Cheap storage for large files that you save and fetch whole, such as photos, videos and backups." examples="Amazon S3, Google Cloud Storage." without="You would stuff big files into the database, which makes it slow and expensive." />
+<Box name="Search index" job="A structure built for finding words and phrases quickly, which a normal database does badly." examples="Elasticsearch, OpenSearch." without="Searching for a word means scanning every row." />
+</div>
+
+### The watchers
+
+<div class="boxes">
+<Box name="Logging and monitoring" job="Programs that collect what every other box is doing: error messages, request times, how full the disks are. They raise an alarm when something looks wrong." examples="Prometheus, Grafana, ELK stack, Datadog." without="You find out the system is broken when customers phone you." />
+<Box name="Authentication service" job="Answers the question 'who is this?' It checks passwords and issues proof of login, such as a session cookie or token." examples="OAuth providers, Keycloak, Auth0." without="Anyone could claim to be anyone." />
+</div>
+
+## The network is part of the design
+
+Boxes are not placed on the internet at random. They are grouped into **zones**, and traffic between zones is controlled by **firewalls**, which are rules saying which address may talk to which port.
+
+<Figure n="2" name="network-zones" caption="Only the load balancer faces the internet. The database sits in a zone nobody outside can reach, and the final frame shows a direct attempt being refused." />
+
+The rule is **least exposure**: a box should be reachable only by the boxes that truly need it. The database does not need to talk to the internet, so it cannot. If an attacker takes over the load balancer, the database is still two doors away.
+
+Other network terms you will meet:
+
+- **VPC** (virtual private cloud): your own private network inside a cloud provider.
+- **Subnet**: a slice of that network. Public subnets can be reached from the internet, private ones cannot.
+- **Latency**: time for one message to arrive. **Bandwidth**: how much can flow per second. They are different things.
+
+<Callout type="mistake">
+Thinking "the cloud" is a place with no hardware. The cloud is other people's computers in buildings. Every box on the map is a real program on a real machine, and the network between them is real wires with real delay.
+</Callout>
+
+## Why caches exist: the speed of storage
+
+Different storage is faster or slower by factors of millions. These figures are rough orders of magnitude, but the pattern matters more than any exact number.
+
+| Where the data is | Roughly how long to read it | If one nanosecond were one second |
+| --- | --- | --- |
+| CPU cache | 1 ns | 1 second |
+| RAM | 100 ns | about 2 minutes |
+| SSD | 100 µs (100,000 ns) | about 28 hours |
+| Another machine, same data centre | 500 µs | about 6 days |
+| Spinning hard disk | 10 ms | about 4 months |
+| Another continent | 150 ms | about 5 years |
+
+Reading from RAM instead of from disk is the difference between a coffee break and a holiday. This is the whole reason a cache exists: keep a copy of the popular data in RAM, close to the code.
+
+## Cache before the database
+
+The standard pattern is called **cache-aside**, and it is just an `if` statement:
+
+```python
+def get_user(user_id):
+    user = cache.get(f"user:{user_id}")        # 1. ask the cache first
+    if user is not None:
+        return user                            #    hit: done, fast
+    user = database.query("SELECT * FROM users WHERE id = %s", user_id)  # 2. miss: ask the database
+    cache.set(f"user:{user_id}", user, expire=60)                        # 3. remember it for 60 seconds
+    return user
+```
+
+<Figure n="3" name="cache-flow" caption="The first request misses and fills the cache. The next one is answered from memory." />
+
+Look at what the cache really is: a **hash map** that lives in its own program, with an expiry time on each entry. You used one in your data structures course. The app server asks it `get(key)` and `set(key, value)`.
+
+Caching raises one famously hard problem, **invalidation**: when the real data changes, the cached copy is now wrong. Two common answers are to let entries **expire** after a short time (accept a little staleness), or to **delete the cached entry** whenever the data is updated. The joke in the industry is that there are only two hard things in computer science, naming things and cache invalidation.
+
+<Callout type="mistake">
+Caching something that must always be exactly right, such as an account balance, with a long expiry. Cache data that is read much more often than it changes and where being a few seconds out of date is acceptable, such as a product description.
+</Callout>
+
+## The data structures hiding inside every box
+
+You do not need new ideas to understand these systems. The structures you already know are doing the work.
+
+| Structure | Where it hides | What it does there |
+| --- | --- | --- |
+| Hash map | Cache, session store | Finds a value by key in about constant time |
+| B-tree | Database index | Keeps keys sorted on disk so a lookup reads only a handful of disk pages |
+| Queue (FIFO) | Message queue | Hands out jobs in the order they arrived |
+| Append-only log | Database write-ahead log, Kafka | Records every change at the end of a file, so a crash can be replayed |
+| Heap (priority queue) | Job schedulers | Picks the most urgent job next |
+| Graph | Social networks, routing | People or machines as nodes, links as edges |
+| Bloom filter | Databases, caches | Says "definitely not here" or "maybe here" using very little memory |
+| Array and stack | Your app's call stack, memory | Holds the function calls in progress |
+
+Notice that a **database index** is just the trick from your first search algorithm. Looking up a row in a million without an index is a linear scan. With a B-tree index it is a few steps, the same way binary search beats a loop. A later chapter shows the difference on real data.
+
+## Security: layers, not a wall
+
+No single feature makes a system secure. Security is built as layers, so that when one fails the next still holds. This is called **defence in depth**.
+
+<div class="boxes">
+<Box name="Authentication" job="Proving who you are: password, one-time code, fingerprint, a signed token." />
+<Box name="Authorisation" job="Deciding what a proven person may do. Logging in does not mean you may read other people's data." />
+<Box name="Input validation" job="Never trust what arrives. Check size, type and format on the server, and never paste user text into a database query." examples="SQL injection and cross-site scripting happen when this is skipped." />
+<Box name="Least privilege" job="Every person and program gets only the access its job needs. The web app's database account cannot drop tables." />
+<Box name="Secrets management" job="Passwords and keys live in a vault and are handed to programs at start-up. They are never written in code or committed to Git." examples="HashiCorp Vault, AWS Secrets Manager." />
+<Box name="Auditing" job="A record of who did what and when, so that after a problem you can tell what happened." />
+</div>
+
+## Encryption: three different tools
+
+People say "encrypted" for three quite different protections. Mixing them up is a classic mistake.
+
+| Protection | What it defends | How it works | Example |
+| --- | --- | --- | --- |
+| **In transit** | Data travelling over a network | Both ends agree a key, then scramble every message (TLS) | The padlock in the browser |
+| **At rest** | Data sitting on a disk | The disk or database file is stored scrambled with a key | A stolen hard drive is unreadable |
+| **Hashing** | Passwords | A one-way function. You can turn a password into a fingerprint but not back | bcrypt, Argon2 |
+
+Two ideas sit underneath. **Symmetric** encryption uses one shared key to lock and unlock, which is fast. **Asymmetric** encryption uses a pair, a public key anyone may use to lock and a private key only you hold to unlock, which is slower but solves the problem of sharing a key safely. TLS uses the asymmetric kind to agree a key, then the symmetric kind for the bulk of the data.
+
+A **digital signature** reverses the idea: you sign with your private key and everyone checks with your public key, which proves the message came from you and was not altered.
+
+<Callout type="mistake" title="Common mistake: storing passwords">
+Never store a password, and never store an encrypted password, because encrypted can be decrypted. Store only a salted hash from a slow algorithm like bcrypt or Argon2. At login you hash what the user typed and compare the two hashes. Even you cannot recover the original.
+</Callout>
+
+## Scaling and surviving failure
+
+Two last ideas explain why there are two app servers on the map rather than one.
+
+- **Vertical scaling** means a bigger machine. It is simple, but there is a ceiling, and the machine is still a single point of failure.
+- **Horizontal scaling** means more machines doing the same job. It has no ceiling and survives a failure, but only if the machines hold no unique data. That is why app servers are kept **stateless** and why data lives in the cache and the database.
+
+Databases are scaled differently. A **replica** is a live copy of the database that can answer read requests, or take over if the main one fails. Keeping replicas in step is one of the hard problems of the field, and later chapters return to it.
+
+## One request, through every box
+
+Pick one action, "show my order history", and walk the whole map.
+
+1. The browser (**frontend**) finds the address through **DNS** and fetches images from the **CDN**.
+2. The request arrives at the **load balancer**, through the firewall, and is sent to a healthy **app server**.
+3. The **API gateway** or the app checks the login token with the **authentication service**, then checks this user may see these orders.
+4. The app asks the **cache** for `orders:user42`. On a miss it queries the **database** and stores the answer in the cache.
+5. It builds the JSON response, which travels back over an **encrypted** connection.
+6. A line is written to the **logs**, and a counter goes up in **monitoring**.
+7. If the user had pressed "email me this", the app would have put a job on the **queue** instead and answered at once.
+
+## What you should take away
+
+- A system is a line of boxes. Each box has one job and exists because something breaks without it.
+- Data is kept at several speeds: in memory, on disk, on another machine. A cache is how you cheat the slow ones.
+- The data structures you already know, hash maps, trees, queues and logs, are the insides of these boxes.
+- Security and encryption are layers. Transit, rest and hashing are three different protections.
+- Keep the app servers stateless, so you can add more, and put the data in places built to keep it.
+
+## Check yourself
+
+1. Why does the database sit in a zone the internet cannot reach?
+2. In cache-aside, what happens on a miss that does not happen on a hit?
+3. Name the data structure a cache is built on, and the data structure a database index is built on.
+4. Why can a system with stateless app servers add more of them easily?
+5. What is the difference between encrypting a password and hashing it, and which should you do?
+6. Why would a slow job such as sending an email go on a queue?
+
+## Tasks
+
+<Callout type="task">
+1. **Draw the map from memory.** On paper, draw the boxes of Fig. 1 without looking, and write one line under each saying what breaks if it is removed. Send a photo to your mentor.
+2. **Find the boxes in a real site.** Open the DevTools Network tab on a large website. Find a request answered by a CDN (look at the response headers for `cf-cache-status`, `x-cache` or `server`). Note one image that came from a CDN and one API call that went to the backend.
+3. **Feel the speed gap.** In any language, time how long it takes to read a value from an in-memory array a million times, and then to read the same amount of data line by line from a file. Report both times.
+4. **Build a cache.** Write a function `slow_square(n)` that sleeps for one second and returns n squared. Add a dictionary (a hash map) in front of it, so repeated calls are instant. Add an expiry of ten seconds. Send your code.
+5. **Hash a password.** Use bcrypt (or `hashlib.pbkdf2_hmac` in Python) to hash the same password twice. Explain why the two outputs are different, and how a login check still works.
+6. **Choose the box.** For each, say which box it belongs in and why: a user's profile photo, a user's current shopping cart, a "welcome" email, the list of countries in a drop-down, a record of who changed a price.
+</Callout>

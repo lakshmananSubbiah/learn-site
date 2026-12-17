@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+export async function getStaticPaths() {
+  const all = (await getCollection('lessons')).sort((a, b) => a.data.order - b.data.order);
+  return all.map((entry, i) => ({ params: { slug: entry.id }, props: { entry, prev: all[i - 1], next: all[i + 1] } }));
+}
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+---
+<Base title={`${entry.data.title} · learn/engineering`} description={entry.data.claim}>
+  <article>
+    <div class="eyebrow">{entry.data.phase} · Lesson {entry.data.order} · {entry.data.minutes} min read</div>
+    <h1>{entry.data.title}</h1>
+    <p class="claim">{entry.data.claim}</p>
+    <Content />
+    <nav class="pager">
+      {prev ? <a href={`/lessons/${prev.id}/`}><small>Previous</small>{prev.data.title}</a> : <span />}
+      {next ? <a href={`/lessons/${next.id}/`}><small>Next</small>{next.data.title}</a> : <span />}
+    </nav>
+  </article>
+</Base>

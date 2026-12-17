@@ -1,0 +1,8 @@
+---
+const { n, name, caption } = Astro.props;
+---
+<figure class="figure">
+  <img class="d2 d2-light" src={`/diagrams/${name}.light.svg`} alt={caption} loading="lazy" />
+  <img class="d2 d2-dark" src={`/diagrams/${name}.dark.svg`} alt={caption} loading="lazy" />
+  {caption && <figcaption><b>Fig. {n}</b> {caption}</figcaption>}
+</figure>

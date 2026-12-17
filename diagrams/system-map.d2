@@ -1,0 +1,30 @@
+direction: right
+user: User { shape: person }
+browser: Frontend\n(browser)
+user -> browser: uses
+steps: {
+  edge: {
+    lb: Load balancer
+    browser -> lb: HTTPS request { style.animated: true }
+  }
+  apps: {
+    app1: App server 1
+    app2: App server 2
+    lb -> app1: spreads load { style.animated: true }
+    lb -> app2: { style.animated: true }
+  }
+  cache: {
+    cache: Cache\n(in memory)
+    app1 -> cache: check first { style.animated: true }
+  }
+  db: {
+    db: Database { shape: cylinder }
+    app1 -> db: only on a miss { style.animated: true }
+  }
+  queue: {
+    queue: Message queue
+    worker: Background worker
+    app1 -> queue: slow jobs { style.animated: true }
+    queue -> worker: { style.animated: true }
+  }
+}

@@ -1,0 +1,9 @@
+---
+const { name, job, examples, without } = Astro.props;
+---
+<div class="box">
+  <div class="box-name">{name}</div>
+  <p class="box-job">{job}</p>
+  {examples && <p class="box-meta"><b>Examples</b> {examples}</p>}
+  {without && <p class="box-meta"><b>Without it</b> {without}</p>}
+</div>

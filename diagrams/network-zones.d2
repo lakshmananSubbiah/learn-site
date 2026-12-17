@@ -1,0 +1,27 @@
+direction: right
+internet: Internet {
+  user: User { shape: person }
+}
+public: Public subnet {
+  lb: Load balancer
+}
+private: Private subnet {
+  app: App servers
+}
+data: Data subnet {
+  db: Database { shape: cylinder }
+}
+steps: {
+  in: {
+    internet.user -> public.lb: "HTTPS 443 allowed" { style.animated: true }
+  }
+  app: {
+    public.lb -> private.app: "only from the load balancer" { style.animated: true }
+  }
+  db: {
+    private.app -> data.db: "only port 5432 from app" { style.animated: true }
+  }
+  blocked: {
+    internet.user -> data.db: "BLOCKED by firewall" { style.stroke: "#d62828"; style.font-color: "#d62828"; style.stroke-dash: 4 }
+  }
+}

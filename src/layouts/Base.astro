@@ -1,0 +1,57 @@
+---
+import '../styles/global.css';
+import { getCollection } from 'astro:content';
+const { title, description = 'Learn software engineering from the ground up.' } = Astro.props;
+const lessons = (await getCollection('lessons')).sort((a, b) => a.data.order - b.data.order);
+const phases = [...new Set(lessons.map((l) => l.data.phase))];
+const path = Astro.url.pathname.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <title>{title}</title>
+    <script is:inline>
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu" aria-label="Toggle navigation">Menu</button>
+      <a class="brand" href="/">learn<span>/engineering</span></a>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="theme" aria-label="Toggle dark mode">Theme</button>
+    </header>
+    <div class="layout">
+      <nav class="sidebar" id="sidebar" aria-label="Lessons">
+        <a href="/" class:list={[{ active: path === '' }]}>Start here</a>
+        {phases.map((p) => (
+          <>
+            <h4>{p}</h4>
+            {lessons.filter((l) => l.data.phase === p).map((l) => (
+              <a href={`/lessons/${l.id}/`} class:list={[{ active: path === `/lessons/${l.id}` }]}>{l.data.order}. {l.data.title}</a>
+            ))}
+          </>
+        ))}
+        <h4>Coming next</h4>
+        <span class="soon">Data structures behind storage</span>
+        <span class="soon">Caching in depth</span>
+        <span class="soon">Databases: SQL and NoSQL</span>
+        <span class="soon">Queues and background work</span>
+        <span class="soon">Security and encryption in depth</span>
+        <span class="soon">Testing and deployment</span>
+      </nav>
+      <main id="main"><slot /></main>
+    </div>
+    <script is:inline>
+      document.getElementById('theme').onclick = () => {
+        const d = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('theme', d ? 'dark' : 'light'); } catch (e) {}
+      };
+      document.getElementById('menu').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+    </script>
+  </body>
+</html>

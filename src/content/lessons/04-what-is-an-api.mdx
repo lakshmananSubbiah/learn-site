@@ -1,0 +1,114 @@
+---
+title: Frontend, backend and APIs
+claim: A frontend shows things and collects input, a backend holds the rules and the data, and an API is the agreed set of questions the frontend is allowed to ask the backend.
+order: 4
+minutes: 25
+phase: Backend and APIs
+---
+import Callout from '../../components/Callout.astro';
+import Figure from '../../components/Figure.astro';
+
+<Callout type="skip">
+This lesson builds on lesson 2. You should know what a client, a server and an HTTP request are.
+</Callout>
+
+## Why split an app in two?
+
+Think of a restaurant. The **dining room** is what customers see: menus, tables, a waiter. The **kitchen** is where food is made, ingredients are stored and the rules of cooking live. Customers never walk into the kitchen. They place an order with the waiter, and the kitchen sends food back.
+
+<Figure n="1" name="frontend-backend" caption="A web app is a dining room and a kitchen with a waiter between them." />
+
+- **Frontend**: everything the user sees and touches. It runs on *their* device, so you must never trust it with secrets or rules, because anyone can change what runs on their own machine.
+- **Backend**: runs on *your* server. It decides who is allowed to do what, validates input, and reads and writes the **database**, the long-term storage for data.
+- **API** (Application Programming Interface): the contract between them. It lists which requests are allowed, what to send and what comes back.
+
+You already use APIs. A function signature such as `int add(int a, int b)` is a contract: give two ints, get an int. A web API is the same idea, but the call travels over the network as an HTTP request.
+
+## What an API request looks like
+
+Suppose we run a small student-notes app. The backend exposes this API:
+
+| Method | Path | Meaning |
+| --- | --- | --- |
+| `GET` | `/notes` | List all notes |
+| `GET` | `/notes/7` | Get note number 7 |
+| `POST` | `/notes` | Create a new note |
+| `PUT` | `/notes/7` | Replace note 7 |
+| `DELETE` | `/notes/7` | Delete note 7 |
+
+The method says the **verb**, the path names the **thing** (a resource). This style is called **REST**. Data usually travels as **JSON**, a text format that looks like this:
+
+```http
+POST /notes HTTP/1.1
+Host: api.example.com
+Content-Type: application/json
+
+{ "title": "Read lesson 3", "done": false }
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{ "id": 8, "title": "Read lesson 3", "done": false }
+```
+
+`201 Created` means success and a new thing now exists. If the title was missing, the server would reply `400 Bad Request` with a message explaining why.
+
+<Callout type="mistake">
+Treating the API as an afterthought. A good API is predictable: nouns in paths, correct verbs, correct status codes, and error messages a human can understand.
+</Callout>
+
+## Follow one click all the way through
+
+You click "Save" on a note in the browser. Here is everything that happens.
+
+<Figure n="2" name="click-sequence" caption="One user action touching every part of the system, and coming back." />
+
+## A backend in 15 lines
+
+You do not need to learn a framework yet. Here is the shape of one in Python, so the idea is concrete. Read it as a function per route.
+
+```python
+from flask import Flask, request, jsonify
+app = Flask(__name__)
+notes = []                       # a stand-in for a database
+
+@app.get("/notes")
+def list_notes():
+    return jsonify(notes)
+
+@app.post("/notes")
+def create_note():
+    data = request.get_json()
+    if not data.get("title"):
+        return jsonify(error="title is required"), 400
+    note = {"id": len(notes) + 1, "title": data["title"]}
+    notes.append(note)
+    return jsonify(note), 201
+```
+
+Each `@app.get` or `@app.post` line says "when a request with this method and path arrives, run the function below". Everything else is ordinary programming you already know.
+
+<Callout type="mistake" title="Common mistake: validating only in the frontend">
+Checking the title in JavaScript is helpful for users, but anyone can skip your page and send the request directly with a tool like `curl`. The backend must always check again.
+</Callout>
+
+## Check yourself
+
+1. Which part runs on the user's device, and which on your server?
+2. Why must the backend validate input even if the frontend already did?
+3. What is the difference between `GET /notes` and `POST /notes`?
+4. What does status code `404` tell the caller? And `500`?
+5. Why is a list kept only in a variable not good enough as a "database"?
+
+## Tasks
+
+<Callout type="task">
+1. Open `https://jsonplaceholder.typicode.com/posts/1` in your browser. This is a public practice API. What status code and what JSON do you get? Check in DevTools, Network tab.
+2. Use curl to list posts: `curl -s https://jsonplaceholder.typicode.com/posts | head -30`. Then fetch only post 5.
+3. Send a create request: `curl -X POST https://jsonplaceholder.typicode.com/posts -H "Content-Type: application/json" -d '{"title":"hi","body":"test","userId":1}'`. What status code came back?
+4. Draw (paper is fine) the picture from Fig. 2 for a different action, such as "log in", and label what the frontend sends, what the backend checks and what the database stores.
+5. Design on paper a small API for a library: books and borrowers. List five endpoints with method, path and what each returns.
+6. Stretch: install Python, run the 15-line example above and call it with curl.
+</Callout>

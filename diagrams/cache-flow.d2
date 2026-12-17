@@ -1,0 +1,18 @@
+direction: right
+app: App server
+cache: Cache (memory)
+db: Database (disk) { shape: cylinder }
+steps: {
+  miss: {
+    app -> cache: "1 GET user:42  (miss)" { style.animated: true }
+  }
+  read: {
+    app -> db: "2 SELECT user 42" { style.animated: true }
+  }
+  fill: {
+    app -> cache: "3 SET user:42, expire 60 s" { style.animated: true }
+  }
+  hit: {
+    cache -> app: "4 next request: hit, no database" { style.animated: true }
+  }
+}

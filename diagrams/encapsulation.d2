@@ -1,0 +1,26 @@
+direction: down
+note: "Layer 7 Application: your HTTP request is the data"
+pkt: {
+  grid-rows: 1
+  eth: Ethernet header { style.opacity: 0 }
+  ip: IP header { style.opacity: 0 }
+  tcp: TCP header { style.opacity: 0 }
+  http: HTTP request { style.fill: "#cfe8ff" }
+}
+steps: {
+  tcp: {
+    note: "Layer 4 Transport: TCP adds ports and sequence numbers"
+    pkt.tcp: TCP header { style.opacity: 1; style.fill: "#d9f2d9" }
+  }
+  ip: {
+    note: "Layer 3 Network: IP adds source and destination address"
+    pkt.ip: IP header { style.opacity: 1; style.fill: "#fff3c4" }
+  }
+  eth: {
+    note: "Layer 2 Data link: Ethernet adds the next device's MAC address"
+    pkt.eth: Ethernet header { style.opacity: 1; style.fill: "#ffd9d9" }
+  }
+  wire: {
+    note: "Layer 1 Physical: the whole frame travels as bits on the wire"
+  }
+}

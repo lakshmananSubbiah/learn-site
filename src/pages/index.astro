@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const lessons = (await getCollection('lessons')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title="Learn engineering from zero">
+  <article>
+    <div class="eyebrow">Start here</div>
+    <h1>From "I know C and Java" to "I can ship a real system"</h1>
+    <p class="claim">A guided path for students who can program but have not yet seen how the internet, servers, databases and teams of engineers actually work. Every lesson explains one idea, shows it in a picture, and ends with a task you send to your mentor.</p>
+    <h2>How to use this site</h2>
+    <ol>
+      <li>Read the lessons in order. Each takes about 15 to 25 minutes.</li>
+      <li>Do the task at the end of every lesson on your own computer.</li>
+      <li>Send your result to your mentor and ask questions there. This site has no forms or accounts.</li>
+    </ol>
+    <h2>Lessons</h2>
+    <div class="cards">
+      {lessons.map((l) => (
+        <a class="card" href={`/lessons/${l.id}/`}>
+          <div class="eyebrow">Lesson {l.data.order} · {l.data.minutes} min</div>
+          <h3>{l.data.title}</h3>
+          <p>{l.data.claim}</p>
+        </a>
+      ))}
+    </div>
+  </article>
+</Base>

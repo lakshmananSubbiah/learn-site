@@ -1,0 +1,24 @@
+direction: right
+browser: Browser
+dns: DNS resolver
+server: Web server
+steps: {
+  dns: {
+    browser -> dns: "1 where is example.com?" { style.animated: true }
+  }
+  ip: {
+    dns -> browser: "2 93.184.216.34" { style.animated: true }
+  }
+  tcp: {
+    browser -> server: "3 TCP handshake" { style.animated: true }
+  }
+  tls: {
+    browser <-> server: "4 TLS: keys + certificate" { style.animated: true }
+  }
+  http: {
+    browser -> server: "5 GET /hello" { style.animated: true }
+  }
+  reply: {
+    server -> browser: "6 200 OK + HTML" { style.animated: true }
+  }
+}

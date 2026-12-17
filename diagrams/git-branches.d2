@@ -1,0 +1,23 @@
+direction: right
+a: A
+b: B
+c: C
+a -> b
+steps: {
+  main: {
+    b -> c
+  }
+  branch: {
+    d: D (add-login) { style.fill: "#d9f2d9" }
+    b -> d: git switch -c add-login { style.animated: true }
+  }
+  work: {
+    e: E (add-login) { style.fill: "#d9f2d9" }
+    d -> e
+  }
+  merge: {
+    m: M (merge) { style.fill: "#cfe8ff" }
+    c -> m: git merge { style.animated: true }
+    e -> m: git merge { style.animated: true }
+  }
+}
